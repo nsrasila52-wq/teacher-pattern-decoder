@@ -1,6 +1,8 @@
+import UploadPapers from "@/components/UploadPapers";
+
 export default function Home() {
   return (
-    <main style={{ padding: "40px", fontFamily: "sans-serif" }}>
+    <div style={{ padding: 32 }}>
       <h1>Teacher Pattern Decoder AI</h1>
 
       <p>
@@ -9,9 +11,11 @@ export default function Home() {
         and predicts high-probability exam questions.
       </p>
 
-      <p>
+      <p style={{ fontSize: 13, color: "#6b7280" }}>
         ⚠️ This is a probability-based prediction, not cheating.
       </p>
-    </main>
+
+      <UploadPapers />
+    </div>
   );
 }
