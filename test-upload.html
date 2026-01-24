@@ -1,35 +1,36 @@
 <!DOCTYPE html>
 <html>
-<body>
+  <body>
+    <h3>PDF Upload Test</h3>
+    <input type="file" id="pdf" multiple />
+    <button onclick="send()">Send</button>
 
-<h2>PDF Upload Test</h2>
+    <pre id="out"></pre>
 
-<form id="uploadForm">
-  <input type="file" name="pdf" accept="application/pdf" />
-  <br><br>
-  <button type="submit">Upload</button>
-</form>
+    <script>
+      async function send() {
+        const files = document.getElementById("pdf").files
+        const fd = new FormData()
 
-<pre id="output"></pre>
+        for (let f of files) {
+          fd.append("pdfs", f)
+        }
 
-<script>
-document.getElementById("uploadForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
+        const res = await fetch(
+          "http://localhost:5000/api/analyze",
+          {
+            method: "POST",
+            body: fd,
+          }
+        )
 
-  const fileInput = document.querySelector('input[type="file"]');
-  const formData = new FormData();
-  formData.append("pdf", fileInput.files[0]);
-
-  const res = await fetch("http://localhost:5000/api/analyze", {
-    method: "POST",
-    body: formData
-  });
-
-  const data = await res.json();
-  document.getElementById("output").textContent =
-    JSON.stringify(data, null, 2);
-});
-</script>
-
-</body>
+        const data = await res.json()
+        document.getElementById("out").innerText = JSON.stringify(
+          data,
+          null,
+          2
+        )
+      }
+    </script>
+  </body>
 </html>

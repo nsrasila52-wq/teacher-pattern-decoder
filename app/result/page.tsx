@@ -5,143 +5,128 @@ import { useEffect, useState } from "react";
 type TopicAnalysis = {
   topic: string;
   appeared_in_papers: number;
-  total_questions?: number;
+  total_questions: number;
   probability: number;
-  questions?: string[];
+  prediction_level: string;
+  prediction_text: string;
+  questions: string[];
 };
 
 export default function ResultPage() {
-  const [analysis, setAnalysis] = useState<TopicAnalysis[] | null>(null);
-  const [insight, setInsight] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [analysis, setAnalysis] = useState<TopicAnalysis[]>([]);
+  const [insight, setInsight] = useState<string>("");
 
   useEffect(() => {
     const stored = localStorage.getItem("analysisResult");
+    if (!stored) return;
 
-    if (!stored) {
-      // ❗ IMPORTANT: page still renders
-      setAnalysis([]);
-      setLoading(false);
-      return;
-    }
+    const parsed = JSON.parse(stored);
 
-    try {
-      const parsed = JSON.parse(stored);
-      setAnalysis(parsed.analysis || []);
-      setInsight(parsed.insight || "");
-    } catch {
-      setAnalysis([]);
-    } finally {
-      setLoading(false);
-    }
+    setAnalysis(parsed.analysis || []);
+    setInsight(parsed.insight || "");
   }, []);
 
-  /* ---------- STATES ---------- */
-
-  if (loading) {
-    return (
-      <div style={container}>
-        <h2>Analyzing question papers…</h2>
-        <p>Please wait while patterns are identified.</p>
-      </div>
-    );
-  }
-
-  if (!analysis || analysis.length === 0) {
-    return (
-      <div style={container}>
-        <div style={cardInfo}>
-          <h2>📄 No analysis data found</h2>
-          <p>
-            Upload PDFs and click <strong>Analyze Paper</strong> to see results
-            here.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  /* ---------- DERIVED ---------- */
-
-  const topPrediction = analysis.reduce((max, t) =>
-    t.probability > max.probability ? t : max
+  // 🔮 highest probability topic
+  const topPrediction = analysis.reduce<TopicAnalysis | null>(
+    (max, curr) => (!max || curr.probability > max.probability ? curr : max),
+    null
   );
 
-  /* ---------- UI ---------- */
-
   return (
-    <div style={container}>
+    <div style={{ padding: 40, maxWidth: 900 }}>
       <h1>📊 Analysis Result</h1>
 
-      <div style={cardHighlight}>
+      {/* ================= Prediction ================= */}
+      <section style={{ marginTop: 30 }}>
         <h2>🔮 Prediction</h2>
-        <p>
-          <strong>{topPrediction.topic}</strong> has a high chance (~
-          {Math.round(topPrediction.probability)}%) of appearing again.
-        </p>
-        <p style={note}>This is pattern-based, not a guarantee.</p>
-      </div>
 
-      <div style={card}>
-        <h3>🔥 Teacher Favourite Topics</h3>
-        <ul>
-          {analysis.map((t) => (
-            <li key={t.topic}>
-              {t.topic} — {Math.round(t.probability)}%
-            </li>
-          ))}
-        </ul>
-      </div>
+        {topPrediction ? (
+          <>
+            <p>
+              <strong>Topic:</strong> {topPrediction.topic}
+            </p>
+            <p>
+              <strong>Probability:</strong> {topPrediction.probability}%
+            </p>
+            <p>{topPrediction.prediction_text}</p>
+          </>
+        ) : (
+          <p>N/A</p>
+        )}
+      </section>
 
+      {/* ================= Top Topics ================= */}
+      <section style={{ marginTop: 40 }}>
+        <h2>📌 Top Topics</h2>
+
+        {analysis.length === 0 ? (
+          <p>N/A</p>
+        ) : (
+          <ul>
+            {analysis.map((item) => (
+              <li
+                key={item.topic}
+                style={{
+                  fontWeight: item.probability >= 70 ? "bold" : "normal",
+                }}
+              >
+                {item.topic} — {item.probability}%
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* ================= Focus Topics ================= */}
+      <section style={{ marginTop: 40 }}>
+        <h2>🎯 Focus Topics</h2>
+
+        {analysis.length === 0 ? (
+          <p>N/A</p>
+        ) : (
+          <ul>
+            {analysis.map((item) => (
+              <li key={item.topic}>
+                {item.topic} — asked {item.total_questions} questions
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* ================= Repeated Question Types ================= */}
+      <section style={{ marginTop: 40 }}>
+        <h2>❓ Repeated Question Types</h2>
+
+        {analysis.every((a) => a.questions.length === 0) ? (
+          <p>N/A</p>
+        ) : (
+          analysis.map((item) =>
+            item.questions.length > 0 ? (
+              <div key={item.topic} style={{ marginBottom: 20 }}>
+                <h4>{item.topic}</h4>
+                <ul>
+                  {item.questions.map((q, i) => (
+                    <li key={i}>{q}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null
+          )
+        )}
+      </section>
+
+      {/* ================= Insight ================= */}
       {insight && (
-        <div style={card}>
-          <h3>💡 Key Insight</h3>
-          <p>{insight}</p>
-        </div>
+        <section style={{ marginTop: 40 }}>
+          <h3>💡 {insight}</h3>
+        </section>
       )}
 
-      <p style={footer}>
-        ℹ️ Results are trend-based using uploaded papers only.
+      <p style={{ marginTop: 50, fontSize: 12 }}>
+        ℹ️ This analysis is based on uploaded papers. All questions were scanned
+        to identify repetition patterns and probabilities.
       </p>
     </div>
   );
 }
-
-/* ---------- STYLES ---------- */
-
-const container: React.CSSProperties = {
-  padding: "32px",
-  maxWidth: 900,
-  margin: "0 auto",
-};
-
-const card: React.CSSProperties = {
-  background: "#fff",
-  border: "1px solid #eee",
-  borderRadius: 12,
-  padding: 20,
-  marginTop: 20,
-};
-
-const cardHighlight: React.CSSProperties = {
-  ...card,
-  background: "#f6f9ff",
-  border: "1px solid #dbe5ff",
-};
-
-const cardInfo: React.CSSProperties = {
-  ...card,
-  background: "#fafafa",
-};
-
-const note: React.CSSProperties = {
-  fontSize: 12,
-  color: "#555",
-  marginTop: 6,
-};
-
-const footer: React.CSSProperties = {
-  marginTop: 30,
-  fontSize: 12,
-  color: "#666",
-};
